@@ -121,8 +121,32 @@ const MODO_WIDGET = (() => {
   }
 })();
 
-// ---------- modo MiSalud (dentro del portal del paciente) ----------
-const MODO_MISALUD = (() => {
+// ---------- modo app (dentro de la app HypokratIA, en una vista web) ----------
+// ?modo=app: la app abre esta página en pantalla completa. No hay página "padre":
+// los datos llegan con window.recibirPacienteApp(datos) y los avisos ("listo",
+// "terminado" con la orden en base64, "cerrar") se mandan por el canal
+// JavaScript MiSaludApp que pone la app. Lo demás es igual que el modo MiSalud.
+const MODO_APP = (() => {
+  try {
+    return new URLSearchParams(window.location.search).get("modo") === "app";
+  } catch {
+    return false;
+  }
+})();
+
+function avisarApp(tipo, extra = {}) {
+  try { window.MiSaludApp?.postMessage(JSON.stringify({ fuente: "ica-asistente", tipo, ...extra })); } catch {}
+}
+
+const blobABase64 = (b) => new Promise((ok) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result || "").split(",")[1] || "");
+  r.onerror = () => ok("");
+  r.readAsDataURL(b);
+});
+
+// ---------- modo MiSalud (dentro del portal del paciente, o de la app) ----------
+const MODO_MISALUD = MODO_APP || (() => {
   try {
     return window.parent !== window && new URLSearchParams(window.location.search).get("modo") === "misalud";
   } catch {
@@ -186,6 +210,15 @@ function avisarWidget(estado) {
 
 // Avisos a MiSalud: "listo" (esperando los datos), "terminado", "cerrar"
 function avisarMiSalud(tipo, extra = {}) {
+  if (MODO_APP) {
+    // La orden (Blob) va a la app en base64
+    if (extra.orden instanceof Blob) {
+      blobABase64(extra.orden).then((b64) => avisarApp(tipo, { ...extra, orden: b64 }));
+    } else {
+      avisarApp(tipo, extra);
+    }
+    return;
+  }
   const origen = origenWidget();
   if (MODO_MISALUD && origen) window.parent.postMessage({ fuente: "ica-asistente", tipo, ...extra }, origen);
 }
@@ -365,7 +398,7 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
   useEffect(() => {
     if (!MODO_MISALUD) return undefined;
     const alMensaje = (e) => {
-      if (e.source !== window.parent || e.origin !== origenWidget()) return;
+      if (!e.desdeApp && (e.source !== window.parent || e.origin !== origenWidget())) return;
       const d = e.data;
       if (!d || d.fuente !== "misalud" || d.tipo !== "paciente") return;
       const datos = leerDatosMiSalud(d.datos);
@@ -377,8 +410,16 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
       }
     };
     window.addEventListener("message", alMensaje);
+    // App: la app llama window.recibirPacienteApp(datos) cuando le avisamos "listo"
+    if (MODO_APP) {
+      window.recibirPacienteApp = (datos) =>
+        alMensaje({ desdeApp: true, data: { fuente: "misalud", tipo: "paciente", datos } });
+    }
     avisarMiSalud("listo");
-    return () => window.removeEventListener("message", alMensaje);
+    return () => {
+      window.removeEventListener("message", alMensaje);
+      if (MODO_APP) delete window.recibirPacienteApp;
+    };
   }, []);
 
   // ---------- mensajes de la pagina de reservas (solo de su origen y de nuestro iframe) ----------
