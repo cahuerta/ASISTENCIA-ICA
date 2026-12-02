@@ -1,3 +1,5 @@
+// Micrófono de la app HypokratIA (?modo=app): debe cargarse antes que la app
+import './asistentes/comun/vozApp.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';

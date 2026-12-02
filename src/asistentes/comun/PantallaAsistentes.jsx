@@ -37,6 +37,9 @@
 //    agrande el iframe y el asistente parte hablando al tiro (el toque ocurre en esta
 //    pagina, como exige el navegador para voz y microfono). La ✕ la vuelve a burbuja.
 //
+// APP (?modo=app): el micrófono es el del teléfono (comun/vozApp.js) y, como la app
+//    deja sonar el audio sin toque, Ipo parte solo, sin "Comenzar".
+//
 // MICROFONO: al tocar "Comenzar" se pide permiso con getUserMedia (dentro del toque,
 // como exige el navegador). Si no hay permiso o microfono, se avisa en pantalla y
 // todo sigue con botones y texto. Si el paciente no responde en 10 s, aparecen
