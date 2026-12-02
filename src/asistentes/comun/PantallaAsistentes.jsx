@@ -159,7 +159,7 @@ const MODO_MISALUD = MODO_APP || (() => {
 const MOTIVO_MISALUD = (() => {
   try {
     const m = new URLSearchParams(window.location.search).get("motivo") || "";
-    return ["dolor", "generales", "preop", "hora"].includes(m) ? m : "";
+    return ["dolor", "generales", "preop", "hora", "profundizar"].includes(m) ? m : "";
   } catch {
     return "";
   }
@@ -173,7 +173,7 @@ const PERSONAJE_INICIAL = (() => {
     const q = new URLSearchParams(window.location.search);
     if (PERSONAJES[q.get("asistente")]) return q.get("asistente");
   } catch {}
-  if (MODO_MISALUD) return MOTIVO_MISALUD === "hora" ? "ica" : "ipo";
+  if (MODO_MISALUD) return MOTIVO_MISALUD === "hora" ? "ica" : MOTIVO_MISALUD === "profundizar" ? "sophia" : "ipo";
   return MODO_WIDGET ? "ica" : "ipo";
 })();
 
@@ -195,6 +195,10 @@ function leerDatosMiSalud(d) {
     // Código cifrado que emite MiSalud (paciente con sesión): con él la orden se
     // graba en su ficha. Se pasa tal cual; lo valida la ficha.
     codigo: /^[A-Za-z0-9_=-]{40,600}$/.test(texto(d.codigo, 600)) ? texto(d.codigo, 600) : "",
+    // Para profundizar con Sophia: el diagnóstico y el tratamiento de una atención
+    // (sin nombre ni RUT; a Sophia solo le llegan estos dos y edad, sexo y zona)
+    diagnostico: texto(d.diagnostico, 300),
+    tratamiento: texto(d.tratamiento, 3000),
   };
 }
 
@@ -789,6 +793,9 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
     if (MOTIVO_MISALUD === "generales" || MOTIVO_MISALUD === "preop") {
       elegirModulo(MOTIVO_MISALUD);
       return f.recibirExamenesDeIca(sesion, MOTIVO_MISALUD);
+    }
+    if (MOTIVO_MISALUD === "profundizar" && m.diagnostico) {
+      return f.sophiaRecibeDeMiSalud(sesion, m);
     }
     if (MOTIVO_MISALUD === "dolor") {
       elegirModulo("trauma");

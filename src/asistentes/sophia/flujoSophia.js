@@ -148,7 +148,11 @@ export function crearFlujoSophia(api, f) {
     };
   };
 
-  const casoSiVieneDeIpo = () => (desdeIpoRef.current ? armarCaso() : null);
+  // Caso que llegó de MiSalud (Katia o la app): diagnóstico y tratamiento de una atención
+  let casoMiSalud = null;
+  let quienMiSalud = "";
+
+  const casoSiVieneDeIpo = () => (desdeIpoRef.current ? armarCaso() : casoMiSalud);
 
   // ---------- buscar la evidencia y decirla ----------
   // avisar: dice que está revisando (desde Ipo ya lo dijo al presentarse)
@@ -200,6 +204,33 @@ export function crearFlujoSophia(api, f) {
     return seguir(sesion);
   };
 
+  // ---------- desde MiSalud: profundizar en el diagnóstico de una atención ----------
+  // m = datos de MiSalud (leerDatosMiSalud): diagnostico, tratamiento, edad, sexo, zona, lado, quien
+  const sophiaRecibeDeMiSalud = async (sesion, m) => {
+    desdeIpoRef.current = false;
+    quienMiSalud = m.quien || "Tu asistente de MiSalud";
+    casoMiSalud = {
+      zona: m.zona || null,
+      lado: m.lado || null,
+      edad: Number.isInteger(m.edad) ? m.edad : null,
+      sexo: m.sexo || null,
+      relato: null,
+      respuestas: [],
+      prediagnostico: m.diagnostico,
+      fundamento: m.tratamiento ? `Tratamiento indicado: ${m.tratamiento}`.slice(0, MAX_RELATO) : null,
+      examen: null,
+    };
+    setFase("conversacion");
+    setResumen(false);
+    setEvidencia(null);
+    despertarSophia();
+    const dx = minuscula(sinPunto(m.diagnostico));
+    const quien = quienMiSalud[0].toUpperCase() + quienMiSalud.slice(1);
+    await decir(sesion, FRASES_SOPHIA.desdeMiSalud(quien, dx));
+    await responder(sesion, "", casoMiSalud, { avisar: false });
+    return seguir(sesion);
+  };
+
   // ---------- entrada directa: una pregunta abierta ----------
   // cual: "inicio" | "otraVez" | "volver"
   const menuSophia = async (sesion, cual = "inicio") => {
@@ -220,7 +251,9 @@ export function crearFlujoSophia(api, f) {
   const seguir = async (sesion) => {
     for (;;) {
       const desdeIpo = desdeIpoRef.current;
-      const s = desdeIpo ? SALIDA_SOPHIA.desdeIpo : SALIDA_SOPHIA.directo;
+      const s = desdeIpo ? SALIDA_SOPHIA.desdeIpo
+        : casoMiSalud ? SALIDA_SOPHIA.desdeMiSalud(quienMiSalud)
+        : SALIDA_SOPHIA.directo;
       const { valor } = await preguntarCerrada(
         sesion, "salida", s.texto, s.repregunta, true,
         (t) => { const otro = pideAsistente(t, "sophia"); return otro ? { accion: "con", quien: otro } : interpretarSalida(t, desdeIpo); },
@@ -239,7 +272,8 @@ export function crearFlujoSophia(api, f) {
         continue;
       }
       setEntendido("");
-      if (valor.accion === "fin") return despedir(sesion);
+      // Desde MiSalud, "volver" es terminar: despedir devuelve a MiSalud
+      if (valor.accion === "fin" || (casoMiSalud && valor.accion === "ipo")) return despedir(sesion);
       if (valor.accion === "hora") return horaConIca(sesion);
       if (valor.accion === "dolor") {
         await decir(sesion, TRASPASO_SOPHIA.aIpoDolor);
@@ -270,5 +304,5 @@ export function crearFlujoSophia(api, f) {
     return f.abrirAgenda(sesion, medico ? { medico } : { zona });
   };
 
-  return { menuSophia, sophiaRecibeDeIpo };
+  return { menuSophia, sophiaRecibeDeIpo, sophiaRecibeDeMiSalud };
 }

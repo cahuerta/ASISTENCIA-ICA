@@ -23,6 +23,10 @@ export const FRASES_SOPHIA = {
     `Hola, soy Sophia. Ipo me contó tu caso${donde ? `: dolor en ${donde}` : ""}` +
     `${dx ? `, con un diagnóstico presuntivo de ${dx}` : ""}. ` +
     "Voy a revisar qué dicen los estudios científicos para explicártelo mejor. Puede tomar un minuto.",
+  // Recibe de MiSalud (Katia o la app) el diagnóstico de una atención
+  desdeMiSalud: (quien, dx) =>
+    `Hola, soy Sophia. ${quien} me contó que tu diagnóstico es ${dx}. ` +
+    "Voy a revisar qué dicen los estudios científicos para explicártelo mejor, junto con tu tratamiento. Puede tomar un minuto.",
   buscando: "Estoy revisando los estudios científicos. Puede tomar un minuto.",
   otraPregunta: "Cuéntame, ¿qué quieres saber?",
   errorConexion: "Tuve un problema para revisar los estudios en este momento. Intenta de nuevo en un rato.",
@@ -51,6 +55,16 @@ export const SALIDA_SOPHIA = {
       { etiqueta: "Terminar", valor: { accion: "fin" } },
     ],
   },
+  // Vino de MiSalud con una atención: "Volver" cierra y devuelve a MiSalud
+  desdeMiSalud: (quien) => ({
+    texto: `¿Tienes otra pregunta sobre tu diagnóstico o tratamiento, o vuelves con ${quien}?`,
+    repregunta: `¿Otra pregunta, hora con Ica, o vuelves con ${quien}?`,
+    opciones: [
+      { etiqueta: "Otra pregunta", valor: { accion: "pregunta" } },
+      { etiqueta: "Hora con Ica", valor: { accion: "hora" } },
+      { etiqueta: `Volver con ${quien}`, valor: { accion: "fin" } },
+    ],
+  }),
   directo: {
     texto: "¿Tienes otra pregunta? También puedo pasarte con Ica para tomar hora, o con Ipo si tienes un dolor.",
     repregunta: "¿Otra pregunta, hora con Ica, pasar con Ipo por un dolor, o terminamos?",
