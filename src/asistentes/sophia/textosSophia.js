@@ -7,12 +7,14 @@
  * En pantalla se escribe "Sophia"; la voz dice "Sofía" (comun/useVoz.js, PRONUNCIAR).
  */
 
+import { MODO_APRENDE } from "../comun/marca.js";
+
 export const PERSONAJE_SOPHIA = { nombre: "Sophia", rol: "Investigadora", voz: "sophia" };
 
 // Entrando directo (app.icarticular.cl/?asistente=sophia): pregunta abierta
 export const MENU_SOPHIA = {
   texto:
-    "Hola, soy Sophia, investigadora del Instituto de Cirugía Articular. Pregúntame lo que quieras saber " +
+    (MODO_APRENDE ? "Hola, soy Sophia, investigadora de Hipokratia Aprende. " : "Hola, soy Sophia, investigadora del Instituto de Cirugía Articular. ") + "Pregúntame lo que quieras saber " +
     "sobre una lesión, una enfermedad o un tratamiento, y te respondo con la mejor evidencia científica.",
   otraVez: "Cuéntame, ¿qué más quieres saber?",
 };
@@ -65,7 +67,15 @@ export const SALIDA_SOPHIA = {
       { etiqueta: `Volver con ${quien}`, valor: { accion: "fin" } },
     ],
   }),
-  directo: {
+  // En Hipokratia Aprende Sophia está sola: otra pregunta o terminar
+  directo: MODO_APRENDE ? {
+    texto: "¿Tienes otra pregunta?",
+    repregunta: "¿Otra pregunta, o terminamos?",
+    opciones: [
+      { etiqueta: "Otra pregunta", valor: { accion: "pregunta" } },
+      { etiqueta: "Terminar", valor: { accion: "fin" } },
+    ],
+  } : {
     texto: "¿Tienes otra pregunta? También puedo pasarte con Ica para tomar hora, o con Ipo si tienes un dolor.",
     repregunta: "¿Otra pregunta, hora con Ica, pasar con Ipo por un dolor, o terminamos?",
     opciones: [

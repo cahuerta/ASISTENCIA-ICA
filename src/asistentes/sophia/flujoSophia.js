@@ -31,7 +31,11 @@
  * f.buscarEspecialista, f.abrirAgenda, f.flujoHora). Devuelve las de Sophia.
  */
 import { MENU_SOPHIA, FRASES_SOPHIA, TRASPASO_SOPHIA, SALIDA_SOPHIA } from "./textosSophia.js";
-import { normalizar, zonaEnVoz, esRespuestaVacia, interpretarAsistente, pideAsistente } from "../comun/interpretar.js";
+import { normalizar, zonaEnVoz, esRespuestaVacia, interpretarAsistente, pideAsistente as pideAsistenteComun } from "../comun/interpretar.js";
+import { MODO_APRENDE } from "../comun/marca.js";
+
+// En Hipokratia Aprende Sophia está sola: no pasa a Ipo ni a Ica
+const pideAsistente = (t, yo) => (MODO_APRENDE ? null : pideAsistenteComun(t, yo));
 
 // import.meta.env sin "?.": Vite solo reemplaza la forma exacta al compilar
 export const AVATAR_BACKEND = (import.meta.env.VITE_AVATAR_BACKEND || "https://sophia-api.hipokratia.health")
@@ -262,6 +266,8 @@ export function crearFlujoSophia(api, f) {
       setPregunta(null);
       if (valor.accion === "con" && !(valor.quien === "ipo" && desdeIpo)) return f.irConAsistente(sesion, valor.quien);
       if (valor.accion === "con") valor.accion = "ipo";   // venía de Ipo: vuelve a donde estaba
+      // Sola en Aprende: lo que no sea terminar es otra pregunta
+      if (MODO_APRENDE && valor.accion !== "fin" && valor.accion !== "pregunta") valor.accion = "pregunta";
 
       if (valor.accion === "pregunta") {
         const pregunta = valor.texto || (await preguntarAbierta(sesion, FRASES_SOPHIA.otraPregunta));

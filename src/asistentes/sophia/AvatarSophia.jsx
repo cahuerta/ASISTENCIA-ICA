@@ -21,6 +21,7 @@
 import { useId } from "react";
 import "../comun/asistentes.css";
 import logoICA from "../../assets/ica.jpg";
+import { MODO_APRENDE } from "../comun/marca.js";
 
 // Respiración: el cuerpo y la cabeza suben y bajan apenas
 const ESTILO = `
@@ -55,7 +56,7 @@ export default function AvatarSophia({ estado = "reposo", boca = 0 }) {
       className={`avatar avatar--${estado}`}
       viewBox="0 0 400 460"
       role="img"
-      aria-label={`Sophia, investigadora de ICA, ${estado}`}
+      aria-label={`Sophia, investigadora${MODO_APRENDE ? "" : " de ICA"}, ${estado}`}
     >
       <style>{ESTILO}</style>
       <g transform="translate(0 12)">
@@ -258,13 +259,13 @@ export default function AvatarSophia({ estado = "reposo", boca = 0 }) {
       </g>
       </g>
 
-      {/* insignia ICA sobre el borde, a la altura del hombro */}
-      <g filter={u("sombraIns")}>
+      {/* insignia ICA sobre el borde, a la altura del hombro (no en Hipokratia Aprende) */}
+      {!MODO_APRENDE && <g filter={u("sombraIns")}>
         <circle cx="340" cy="346" r="45" fill="#ffffff"/>
         <circle cx="340" cy="346" r="40" fill="#191d20"/>
         <g clipPath={u("insignia")}><image href={logoICA} x="301" y="307" width="74" height="74"/></g>
         <circle cx="340" cy="346" r="40" fill="none" stroke="#2fa39a" strokeWidth="1.5"/>
-      </g>
+      </g>}
 
       {/* Indicador: pensando */}
       {estado === "pensando" && (

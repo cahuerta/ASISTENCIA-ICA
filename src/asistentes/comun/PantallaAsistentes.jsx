@@ -84,6 +84,7 @@ const Cuerpo3D = lazy(() => import("./cuerpo3d/Cuerpo3D.jsx"));
 import { resolveZonaKey } from "../../mappers/mapperRegistry.js";
 import FormularioResonancia from "../../components/FormularioResonancia.jsx";
 import logoICA from "../../assets/ica.jpg";
+import { MODO_APRENDE } from "./marca.js";
 
 // Quien es quien (nombre, rol y voz de cada asistente) y su dibujo
 const PERSONAJES = { ica: PERSONAJE_ICA, ipo: PERSONAJE_IPO, sophia: PERSONAJE_SOPHIA };
@@ -975,7 +976,8 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
   const AvatarActual = AVATARES[personaje] || AvatarIpo;
   const verEvidencia = personaje === "sophia" && evidencia && fase === "conversacion";
   const enCurso = fase !== "inicio";
-  const avatarGrande = ["inicio", "conversacion", "urgencia", "fin", "analizando"].includes(fase) && !resumen;
+  const avatarGrande = ["inicio", "conversacion", "urgencia", "fin", "analizando"].includes(fase) && !resumen
+    && !(MODO_APRENDE && fase === "inicio");   // en Aprende el inicio cabe en la pantalla, con el botón a la vista
   const verResumen = resumen && ["conversacion", "fin"].includes(fase);
 
   if (MODO_WIDGET && !abierto) {
@@ -1020,7 +1022,8 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
 
   return (
     <div className="app" style={{ ...S.pagina, ...(fase === "agenda" || MODO_WIDGET ? S.paginaAncha : null) }}>
-      <header style={S.cabecera}>
+      {/* En Hipokratia Aprende la página ya tiene su cabecera: sin la de ICA */}
+      {!MODO_APRENDE && <header style={S.cabecera}>
         <img src={logoICA} alt="ICA" style={S.logo} />
         <div style={{ flex: 1 }}>
           <p style={S.marca}>Instituto de Cirugía Articular</p>
@@ -1034,7 +1037,7 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
             onClick={() => { sesionRef.current += 1; callar(); escuchaRef.current?.pausar(); avisarMiSalud("cerrar"); }}
             aria-label="Volver a MiSalud">✕</button>
         )}
-      </header>
+      </header>}
 
       <div style={ladoALado ? S.dosColumnas : S.unaColumna}>
       <main style={{ ...S.main, ...(fase === "agenda" ? S.mainAgenda : null), ...(ladoALado ? S.mainIzquierda : null) }}>
