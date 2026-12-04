@@ -31,6 +31,7 @@ export const FRASES_SOPHIA = {
     "Voy a revisar qué dicen los estudios científicos para explicártelo mejor, junto con tu tratamiento. Puede tomar un minuto.",
   buscando: "Estoy revisando los estudios científicos. Puede tomar un minuto.",
   otraPregunta: "Cuéntame, ¿qué quieres saber?",
+  despertando: "Estoy abriendo la biblioteca científica, dame unos segundos y lo reviso de nuevo.",
   errorConexion: "Tuve un problema para revisar los estudios en este momento. Intenta de nuevo en un rato.",
   verDetalle: "Abajo puedes leer la respuesta completa y los estudios que revisé.",
 };

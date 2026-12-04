@@ -44,6 +44,7 @@ export const AVATAR_BACKEND = (import.meta.env.VITE_AVATAR_BACKEND || "https://s
 // EvidenciaMed analiza varios estudios y los servidores pueden estar despertando
 const TIMEOUT_CONSULTA_MS = 200000;
 const ESPERA_ENTRE_DESPERTARES_MS = 300000;
+const ESPERA_REINTENTO_MS = 15000;   // antes del segundo intento, si la primera consulta falló
 
 // Topes del caso que se manda (el backend también recorta)
 const MAX_RELATO = 3000;
@@ -173,10 +174,25 @@ export function crearFlujoSophia(api, f) {
       r = await mientras(sesion, consultarEvidencia(consulta, caso));
     } catch {
       r = null; // sin red, servidor dormido o demoró demasiado
-    } finally {
-      setPensando(false);
     }
     vigente(sesion);
+    // Primera pregunta con los servidores recién despertando (Render): un segundo intento solo,
+    // sin que el paciente tenga que repetir la pregunta
+    if (!r || r.tipo === "error_evidencia") {
+      setPensando(false);
+      await decir(sesion, FRASES_SOPHIA.despertando);
+      setPensando(true);
+      ultimoDespertar = 0;
+      despertarSophia();
+      await mientras(sesion, new Promise((ok) => setTimeout(ok, ESPERA_REINTENTO_MS)));
+      try {
+        r = await mientras(sesion, consultarEvidencia(consulta, caso));
+      } catch {
+        r = null;
+      }
+      vigente(sesion);
+    }
+    setPensando(false);
     // Lo que dice queda en pantalla (resumen) aunque despues pregunte que sigue;
     // la respuesta completa y los estudios, en un desplegable
     if (!r || !r.voz) {
