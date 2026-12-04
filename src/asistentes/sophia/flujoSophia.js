@@ -53,6 +53,7 @@ const MAX_RESPUESTA = 400;
 
 // ---------- backend ----------
 let ultimoDespertar = 0;
+let primeraConsulta = true;   // la primera de la página puede llegar con los servidores despertando
 // Despierta Backend-avatar-medico y EvidenciaMed (Render se duerme sin uso).
 // Como mucho una vez cada 5 minutos.
 export function despertarSophia() {
@@ -178,7 +179,11 @@ export function crearFlujoSophia(api, f) {
     vigente(sesion);
     // Primera pregunta con los servidores recién despertando (Render): un segundo intento solo,
     // sin que el paciente tenga que repetir la pregunta
-    if (!r || r.tipo === "error_evidencia") {
+    // "Sin estudios" en la primera consulta de la página también puede ser el arranque en frío
+    // (la búsqueda en PubMed falla mientras EvidenciaMed despierta): se reintenta una vez
+    const fallaArranque = !r || r.tipo === "error_evidencia" || (r.tipo === "sin_evidencia" && primeraConsulta);
+    primeraConsulta = false;
+    if (fallaArranque) {
       setPensando(false);
       await decir(sesion, FRASES_SOPHIA.despertando);
       setPensando(true);
