@@ -10,6 +10,9 @@
 //                    El paciente toca libremente en la capa que ve (piel, músculo o hueso) y
 //                    se guarda qué estructura tocó, la cara, la altura y lo deducido (p. ej.
 //                    menisco), para darle a la IA más información (estructuras.js).
+//  - demo (con modo "puntos"): lista de puntos de ejemplo (claves de los esquemas) que se marcan
+//                    solos, uno tras otro, mientras el modelo gira y pasa por las capas. Sin botones
+//                    ni toques: para los videos de conoce.icarticular.cl.
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -27,6 +30,8 @@ const PIEL_ATLAS = new THREE.Color(0xd99a7c).convertSRGBToLinear();
 const HUESO = new THREE.Color(0xeee3cc).convertSRGBToLinear();
 const MUSCULO = new THREE.Color(0xb5534a).convertSRGBToLinear();
 const CAPAS = [["piel", "Piel"], ["musculo", "Músculo"], ["hueso", "Hueso"]];
+
+const DEMO_GIRO_CADERA = 1.75;   // radianes desde el frente hacia el lado
 
 const NOMBRE_VISTA = {
   frente: "Frente", frontal: "Frente", anterior: "Frente", posterior: "Atrás", lateral: "Lado",
@@ -53,7 +58,7 @@ const J_ATLAS = (() => {
   return j;
 })();
 
-export default function Cuerpo3D({ modo, sexo, zona, lado, mapperId, onElegir, onColumna, onGuardar, alto = 380 }) {
+export default function Cuerpo3D({ modo, sexo, zona, lado, mapperId, onElegir, onColumna, onGuardar, alto = 380, demo = null }) {
   const cual = String(sexo || "").toLowerCase().startsWith("f") ? "mujer" : "hombre";
   const s = String(lado || "").toLowerCase().startsWith("i") ? "l" : "r";
   const caja = useRef(null);
@@ -180,6 +185,34 @@ export default function Cuerpo3D({ modo, sexo, zona, lado, mapperId, onElegir, o
         setVistas(vs);
         motor.current.irVista(vs[0], true);
         setEstado("listo");
+
+        // Demo: los puntos de ejemplo se marcan solos y el modelo gira y pasa por las capas
+        if (demo && enc) {
+          controls.enabled = false;
+          // vaivén suave en torno a la vista de frente (±35°), sin dar la vuelta completa
+          // cadera: desde el lado (trocánter), con poco giro, para no mostrar el pubis
+          const eje = new THREE.Vector3(0, 1, 0), lateral = mapperId === "cadera";
+          const base = camera.position.clone().sub(controls.target)
+            .applyAxisAngle(eje, lateral ? (s === "l" ? 1 : -1) * DEMO_GIRO_CADERA : 0)
+            .multiplyScalar(lateral ? 0.85 : 1);
+          const amplitud = lateral ? 0.16 : 0.6, t0 = performance.now();
+          const vaiven = setInterval(() => {
+            if (!vivo) return clearInterval(vaiven);
+            const ang = amplitud * Math.sin((performance.now() - t0) / 2600);
+            camera.position.copy(controls.target).add(base.clone().applyAxisAngle(eje, ang));
+          }, 33);
+          const ejemplo = demo.map((k) => puntosAnat.find((a) => a.key === k)).filter(Boolean);
+          ejemplo.forEach((a, i) => setTimeout(() => {
+            if (!vivo) return;
+            const mm = new THREE.Mesh(gMarca, marcaMat);
+            mm.position.copy(a.p).addScaledVector(a.n, 0.04); mm.renderOrder = 3; mm.scale.setScalar(1.35);
+            scene.add(mm);
+          }, 700 + i * 900));
+          const orden = ["piel", "musculo", "hueso", "musculo"];
+          let k = 0;
+          const capas = setInterval(() => { if (!vivo) return clearInterval(capas); motor.current.verCapa(orden[k++ % orden.length]); }, 2600);
+          motor.current.verCapa("piel");
+        }
       }).catch(() => vivo && setEstado("error"));
 
       // Capas: piel (opaca) · músculo (piel transparente, músculos y huesos) · hueso (sin músculos)
@@ -325,7 +358,7 @@ export default function Cuerpo3D({ modo, sexo, zona, lado, mapperId, onElegir, o
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [modo, cual, zona, lado, mapperId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modo, cual, zona, lado, mapperId, demo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const quitar = (id) => { motor.current?.quitar(id); setMarcas((ms) => ms.filter((x) => x.id !== id)); };
 
@@ -355,7 +388,7 @@ export default function Cuerpo3D({ modo, sexo, zona, lado, mapperId, onElegir, o
             <button type="button" style={E.chip} onClick={() => motor.current?.completo(Math.PI)}>Espalda</button>
           </div>
         )}
-        {estado === "listo" && modo === "puntos" && (
+        {estado === "listo" && modo === "puntos" && !demo && (
           <div style={E.botonesVista}>
             {vistas.length > 1 && vistas.map((v) => (
               <button key={v} type="button" style={E.chip} onClick={() => motor.current?.irVista(v)}>{NOMBRE_VISTA[v] || v}</button>
@@ -384,7 +417,7 @@ export default function Cuerpo3D({ modo, sexo, zona, lado, mapperId, onElegir, o
           {tocado?.zona && <button type="button" style={E.primario} onClick={() => onColumna?.(tocado.zona)}>Sí, es aquí</button>}
         </div>
       )}
-      {modo === "puntos" && estado === "listo" && (
+      {modo === "puntos" && estado === "listo" && !demo && (
         <div style={E.pie}>
           <p style={E.ayuda}>{NOMBRE_ZONA[mapperId]} {s === "l" ? "izquierda" : "derecha"}: toca donde te duele. Con "Músculo" o "Hueso" el punto queda en esa capa. Toca un punto rojo para quitarlo.</p>
           {marcas.length > 0 && (

@@ -18,7 +18,18 @@ import PagoOkBanner from "./components/PagoOkBanner.jsx";
  * + GEO silencioso al inicio (GPS → IP → DEFAULT)
  */
 
+// Demo del cuerpo 3D para los videos de conoce.icarticular.cl:
+//   ?demo=cuerpo3d&zona=rodilla|cadera[&lado=izquierda]  → puntos de ejemplo marcándose solos
+const PARAMS = new URLSearchParams(window.location.search);
+const DEMO_3D = PARAMS.get("demo") === "cuerpo3d";
+const DemoCuerpo3D = React.lazy(() => import("./asistentes/comun/cuerpo3d/DemoCuerpo3D.jsx"));
+
 export default function App() {
+  if (DEMO_3D) return <React.Suspense fallback={null}><DemoCuerpo3D /></React.Suspense>;
+  return <AppNormal />;
+}
+
+function AppNormal() {
   /* ======================================================
      GEO INICIAL (GPS → IP → DEFAULT)
      ====================================================== */
