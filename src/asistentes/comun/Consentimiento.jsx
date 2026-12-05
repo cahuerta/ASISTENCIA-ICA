@@ -5,6 +5,7 @@
 // registra la versión, la fecha, la IP y un id al azar del equipo; el equipo recuerda
 // la versión aceptada y no vuelve a preguntar hasta que el texto cambie.
 import { useEffect, useState } from "react";
+import { CANAL } from "./marca";
 
 const FICHA_API = import.meta.env.VITE_FICHA_API || "https://services.icarticular.cl";
 const CLAVE = "hipokratia_consentimiento_asistentes";
@@ -58,7 +59,7 @@ export default function Consentimiento({ onAceptar, onCancelar }) {
   // Se parte de inmediato (dentro del toque: así el navegador deja usar micrófono y voz)
   // y el registro se envía en segundo plano, con reintentos.
   const aceptar = () => {
-    const datos = JSON.stringify({ version: c.version, hash: c.hash, dispositivo: idEquipo() });
+    const datos = JSON.stringify({ version: c.version, hash: c.hash, dispositivo: idEquipo(), canal: CANAL });
     guardar(CLAVE, `${c.version}:${c.hash}`);
     setEnviando(true);
     onAceptar();
