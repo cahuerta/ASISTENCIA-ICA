@@ -57,7 +57,7 @@
 //  - api.mientras(sesion, promesa): si algo demora (el agente, el analisis, la
 //    agenda), el asistente dice un "mm, déjame ver" para no quedar en silencio.
 "use client";
-import Consentimiento, { consentimientoVigente, yaAceptado, aceptadoEnEsteEquipo } from "./Consentimiento.jsx";
+import Consentimiento, { consentimientoVigente, yaAceptado, aceptadoEnEsteEquipo, identificarConsentimiento } from "./Consentimiento.jsx";
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import "../../app.css";
 import AvatarIca from "../ica/AvatarIca.jsx";
@@ -410,6 +410,7 @@ export default function PantallaAsistentes({ onUsarFormulario }) {
       const d = e.data;
       if (!d || d.fuente !== "misalud" || d.tipo !== "paciente") return;
       const datos = leerDatosMiSalud(d.datos);
+      if (datos?.rut) identificarConsentimiento(datos);
       misaludRef.current = datos;
       setMisalud(datos);
       if (!arrancoRef.current) {

@@ -30,6 +30,32 @@ export async function consentimientoVigente() {
   return r.json();
 }
 
+// ── Quién usó el equipo ──────────────────────────────────────────
+// El consentimiento se acepta en el equipo (sin cuenta). Cuando la persona da su
+// nombre y RUT (login de MiSalud/app, o en la conversación), se une al consentimiento
+// para saber quién aceptó. Si todavía no acepta, se envía apenas acepte.
+let pendiente = null;
+let registrado = false;            // la aceptación de este equipo ya llegó al servidor
+const enviados = new Set();
+
+function enviarIdentidad(p, intento = 1) {
+  if (!p || enviados.has(p.rut)) return;
+  fetch(`${FICHA_API}/api/contratos/publico/asistentes/identificar`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dispositivo: idEquipo(), rut: p.rut, nombre: p.nombre || "", canal: CANAL }),
+  }).then((r) => r.ok ? r.json() : Promise.reject(new Error()))
+    .then((d) => { if (d.ok) enviados.add(p.rut); else if (intento < 3) setTimeout(() => enviarIdentidad(p, intento + 1), 4000 * intento); })
+    .catch(() => { if (intento < 3) setTimeout(() => enviarIdentidad(p, intento + 1), 4000 * intento); });
+}
+
+/** La persona dio su nombre y RUT: queda unida al consentimiento de este equipo. */
+export function identificarConsentimiento({ rut, nombre } = {}) {
+  const limpio = String(rut || "").replace(/[^0-9kK]/g, "");
+  if (limpio.length < 7) return;
+  pendiente = { rut: String(rut).trim(), nombre: String(nombre || "").trim() };
+  if (registrado || leer(CLAVE)) enviarIdentidad(pendiente);
+}
+
 /** true si este equipo aceptó alguna vez (sin preguntar al servidor: sirve para partir dentro del toque). */
 export const aceptadoEnEsteEquipo = () => !!leer(CLAVE);
 
@@ -66,7 +92,11 @@ export default function Consentimiento({ onAceptar, onCancelar }) {
     const enviar = (intento) =>
       fetch(`${FICHA_API}/api/contratos/publico/asistentes/aceptar`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: datos,
-      }).then((r) => { if (!r.ok && r.status >= 500) throw new Error(); })
+      }).then((r) => {
+        if (!r.ok && r.status >= 500) throw new Error();
+        registrado = true;
+        if (pendiente) enviarIdentidad(pendiente);
+      })
         .catch(() => { if (intento < 3) setTimeout(() => enviar(intento + 1), 3000 * intento); });
     enviar(1);
   };

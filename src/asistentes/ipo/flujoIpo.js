@@ -56,6 +56,7 @@ import {
 } from "../comun/interpretar.js";
 import { cargarMedicos } from "../comun/agenda.js";
 import { despertarSophia } from "../sophia/flujoSophia.js";
+import { identificarConsentimiento } from "../comun/Consentimiento.jsx";
 import { resolveZonaKey } from "../../mappers/mapperRegistry.js";
 import { interpretarSiNo, interpretarAsistente, interpretarMenu } from "../comun/interpretar.js";
 
@@ -794,6 +795,7 @@ export function crearFlujoIpo(api, f) {
     const informe = getInforme();
     setError("");
     datosRef.current = datos; // para prellenar la reserva si tambien pide hora
+    identificarConsentimiento(datos); // quién aceptó el consentimiento en este equipo
     const ctx = ctxRef.current;
     const geo = leerGeo() || undefined;
     try {
